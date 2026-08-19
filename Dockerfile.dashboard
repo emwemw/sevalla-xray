@@ -1,0 +1,14 @@
+FROM golang:1.23-alpine AS builder
+WORKDIR /app
+COPY go.mod ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dashboard .
+
+FROM teddysun/xray:latest
+COPY --from=builder /app/dashboard /dashboard
+RUN mkdir -p /data
+ENV DATA_DIR=/data
+ENV WS_PATH=ray
+EXPOSE 8080
+ENTRYPOINT ["/dashboard"]
